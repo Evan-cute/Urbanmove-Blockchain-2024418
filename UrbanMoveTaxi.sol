@@ -9,6 +9,9 @@ contract UrbanMoveTaxi {
     //Store each passenger's wallet address
     mapping (uint => address) public passengers; 
 
+    // Stores the driver's wallet address
+    mapping (uint => address) public drivers;
+
     // Store the fare for each booking
     mapping (uint => uint) public fares; 
 
@@ -28,5 +31,29 @@ contract UrbanMoveTaxi {
         fares[bookingCounter] = msg.value;
 
     }
+     // Allow a driver to accept a passenger's booking
+        function acceptBooking(uint bookingId) public{ 
+
+            // Check that the booking exists
+            require(
+                passengers[bookingId] != address(0),
+                "Booking does not exist"
+            );
+
+            // Check that the booking has not already been accepted
+            require(
+                drivers[bookingId] == address (0),
+                "Booking already accepted"
+            );
+
+            // The passenger cannot accept their own booking
+            require(
+                msg.sender != passengers[bookingId],
+                "Passenger cannot be the driver"
+            );
+
+            //Record the driver's wallet address
+            drivers[bookingId] = msg.sender;
+        }
     
 }
