@@ -55,5 +55,36 @@ contract UrbanMoveTaxi {
             //Record the driver's wallet address
             drivers[bookingId] = msg.sender;
         }
+        // Compiete the journey and release payment to the driver
+        function completeJourney(uint bookingId) public { 
+
+            // Check that the booking exist
+            require(
+                passengers[bookingId] != address(0),
+                "Booking does not exit"
+            );
+
+            // Only the assigned driver can complete the journey
+            require(
+                drivers[bookingId] == msg.sender,
+                "Only the assigned driver can complete the journey"
+            ); 
+
+            // Get the fare for this booking
+            uint payment = fares[bookingId]; 
+
+            // Check that the payment is available
+            require(payment > 0, " No Payment Available" );
+
+            // Clear the stored fare before sending error
+            fares[bookingId] = 0; 
+
+            //send the payment to the driver
+            (bool success, ) = payable(msg.sender).call{value: payment}("");
+
+            // Check that the payment was successful 
+            require( success, "Payment failed");
+
+        }
     
 }
