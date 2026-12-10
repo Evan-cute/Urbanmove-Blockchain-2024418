@@ -3,6 +3,14 @@ pragma solidity ^0.8.13;
 
 contract UrbanMoveTaxi { 
 
+    // Defines the different stages of a taxi booking
+    enum BookingStatus{
+        Requested,
+        Accepted,
+        Completed, 
+        Cancelled
+    }
+
     //Store the total number of bookings
     uint public bookingCounter; 
 
@@ -14,6 +22,9 @@ contract UrbanMoveTaxi {
 
     // Store the fare for each booking
     mapping (uint => uint) public fares; 
+
+    // Stores the statues of each booking
+    mapping(uint => BookingStatus) public bookingStatuses;
 
     // Allow a passenger to book a taxi and pay a fare
     function bookTaxi () public payable{
@@ -30,6 +41,9 @@ contract UrbanMoveTaxi {
         // Record the fair paid by the passenger
         fares[bookingCounter] = msg.value;
 
+        // Sets the new booking statues to requested
+        bookingStatuses[bookingCounter] = BookingStatus.Requested;
+
     }
      // Allow a driver to accept a passenger's booking
         function acceptBooking(uint bookingId) public{ 
@@ -38,6 +52,12 @@ contract UrbanMoveTaxi {
             require(
                 passengers[bookingId] != address(0),
                 "Booking does not exist"
+            );
+
+            // Check that the booking is still available for acceptance
+            require(
+                bookingStatuses[bookingId] == BookingStatus.Requested,
+                "Booking is not available"
             );
 
             // Check that the booking has not already been accepted
@@ -54,7 +74,11 @@ contract UrbanMoveTaxi {
 
             //Record the driver's wallet address
             drivers[bookingId] = msg.sender;
+
+            // Updates the booking statues to Accepted
+            bookingStatuses[bookingId] = BookingStatus.Accepted;
         }
+
         // Compiete the journey and release payment to the driver
         function completeJourney(uint bookingId) public { 
 
@@ -63,6 +87,13 @@ contract UrbanMoveTaxi {
                 passengers[bookingId] != address(0),
                 "Booking does not exit"
             );
+
+             // Checks that the driver has accepted the booking
+            require(
+                bookingStatuses[bookingId] == BookingStatus.Accepted,
+                "Booking has not been accepted"
+            );
+
 
             // Only the assigned driver can complete the journey
             require(
@@ -79,6 +110,9 @@ contract UrbanMoveTaxi {
             // Clear the stored fare before sending error
             fares[bookingId] = 0; 
 
+            // Updates tje booking sttaues to be Completed
+            bookingStatuses [ bookingId] = BookingStatus.Completed;
+
             //send the payment to the driver
             (bool success, ) = payable(msg.sender).call{value: payment}("");
 
@@ -86,15 +120,21 @@ contract UrbanMoveTaxi {
             require( success, "Payment failed");
 
         }
-        
+
         // Allow a passenger to cancel an unaccepted booking
-        function cancelbooking (uint bookingId) public{
+        function cancelBooking (uint bookingId) public{
 
             // Check that the booking exists
             require(
                 passengers [bookingId] == msg.sender,
                 "Only the passenger can cancel"
             ); 
+
+             // Ensures that only requested bookings can be cancelled
+            require(
+                bookingStatuses[bookingId] == BookingStatus.Requested,
+                "Only requested bookings can be cancelled"
+            );
 
             // Check that no driver has accepted
             require(
@@ -107,6 +147,9 @@ contract UrbanMoveTaxi {
 
             //Clear the fare before sending the refund
             fares[bookingId] = 0; 
+
+            // Updates the booking statues to Cancelled
+            bookingStatuses[bookingId] = BookingStatus.Cancelled;
 
             //Refund the passenger
             (bool success, ) = payable(msg.sender).call{value: refund} (""); 
