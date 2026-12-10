@@ -86,5 +86,32 @@ contract UrbanMoveTaxi {
             require( success, "Payment failed");
 
         }
+        
+        // Allow a passenger to cancel an unaccepted booking
+        function cancelbooking (uint bookingId) public{
+
+            // Check that the booking exists
+            require(
+                passengers [bookingId] == msg.sender,
+                "Only the passenger can cancel"
+            ); 
+
+            // Check that no driver has accepted
+            require(
+                drivers[bookingId] == address(0),
+                "Booking already accepted"
+            ); 
+
+            // Get the passenger's refund
+            uint refund = fares[bookingId]; 
+
+            //Clear the fare before sending the refund
+            fares[bookingId] = 0; 
+
+            //Refund the passenger
+            (bool success, ) = payable(msg.sender).call{value: refund} (""); 
+
+            require (success, "reufnd failed"); 
+        }
     
 }
